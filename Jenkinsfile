@@ -6,6 +6,12 @@ DOCKER_TAG = "v.${BUILD_ID}.0" // we will tag our images with the current build 
 }
 agent any // Jenkins will be able to select all available agents
 stages {
+  stage('Debug Path') {
+    steps {
+        sh 'echo $PATH'
+        sh 'helm version'
+    }
+ }
   stage(' Docker Build'){ // docker build image stage
     steps {
       script {
@@ -70,7 +76,7 @@ stages {
             '''
         }
     }
-}
+  }
   stage('Deploiement en staging'){
     environment {
     KUBECONFIG = credentials("config") // we retrieve  kubeconfig from secret file called config saved on jenkins
