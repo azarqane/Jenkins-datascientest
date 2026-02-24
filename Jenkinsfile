@@ -50,25 +50,27 @@ stages {
       }
     }
   }
-  stage('Deploiement en dev'){
+  stage('Deploiement en dev') {
     environment {
-    KUBECONFIG = credentials("config") // we retrieve  kubeconfig from secret file called config saved on jenkins
+        // Jenkins télécharge le secret et met son chemin dans cette variable
+        KUBECONFIG = credentials("config") 
     }
     steps {
-      script {
-      sh '''
-      rm -Rf .kube
-      mkdir .kube
-      ls
-      cat $KUBECONFIG > .kube/config
-      cp fastapi/values.yaml values.yml
-      cat values.yml
-      sed -i "s+tag.*+tag: ${DOCKER_TAG}+g" values.yml
-      helm upgrade --install app fastapi --values=values.yml --namespace dev
-      '''
-      }
+        script {
+            sh '''
+            # 1. On vérifie que Helm est bien installé
+            helm version
+
+            # 2. On met à jour le tag dans le fichier values du chart
+            sed -i "s+tag.*+tag: ${DOCKER_TAG}+g" fastapi/values.yaml
+
+            # 3. On déploie. Helm va lire $KUBECONFIG tout seul.
+            # On ajoute --create-namespace pour éviter l'échec si 'dev' n'existe pas.
+            helm upgrade --install app ./fastapi --namespace dev --create-namespace --values fastapi/values.yaml
+            '''
+        }
     }
-  }
+}
   stage('Deploiement en staging'){
     environment {
     KUBECONFIG = credentials("config") // we retrieve  kubeconfig from secret file called config saved on jenkins
